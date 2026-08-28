@@ -39,9 +39,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             // Check if running in Telegram WebApp
             if (WebApp.initDataUnsafe && WebApp.initDataUnsafe.user) {
                 telegramUser = WebApp.initDataUnsafe.user;
-            } else {
+            } else if (import.meta.env.DEV) {
                 console.warn('Telegram WebApp not detected. Using Mock User.');
                 telegramUser = mockUser;
+            } else {
+                console.error('Telegram WebApp authentication is required.');
+                setLoading(false);
+                return;
             }
 
             if (telegramUser) {
