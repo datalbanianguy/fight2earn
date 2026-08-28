@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --prefer-offline --no-audit --no-fund
+
+      - name: Lint and build in parallel
+        run: |
+          npm run lint &
+          lint_pid=$!
+          npm run build &
+          build_pid=$!
+
+          wait "$lint_pid"
+          lint_status=$?
+          wait "$build_pid"
+          build_status=$?
+
+          if [ "$lint_status" -ne 0 ] || [ "$build_status" -ne 0 ]; then
+            exit 1
+          fi
